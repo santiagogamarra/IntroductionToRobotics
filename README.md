@@ -6,10 +6,8 @@ This final project studies a fixed-base, four-revolute-joint (4R) robotic arm th
 
 ## Project files
 
-- [Full project report (Chapters 01–07)](Cup_Holder_Arm_Project_Chapters_01_to_07.pdf) — design and reference frames, modified Denavit–Hartenberg model, forward and inverse kinematics, Jacobian and statics, rigid-body dynamics, trajectory generation, and simulation.
-- [Transfer animation](07_Cup_Holder_Transfer.mp4) — the prescribed lift, horizontal transfer, and descent.
-- [Forward kinematics chapter](02_Modified_DH_and_Forward_Kinematics_Cup_Holder.docx) — frame assignments, transformations, and numerical verification.
-- SolidWorks models — [master sketch](Master_Sketch.SLDPRT), [three-solid model](Cup_Holder_Arm_3_Solids.SLDPRT), [upper arm](Upper_Arm.SLDPRT), [forked forearm](Fore_Arm_Horquilla.SLDPRT), and [wrist with cup holder](Wrist.SLDPRT).
+- **[SolidWorks models](SolidWorks/)** include the [Group B2 assembly](SolidWorks/Cup_Holder_Arm_GroupB2.SLDASM), [STEP export](SolidWorks/Cup_Holder_Arm_GroupB2.STEP), and [master sketch](SolidWorks/Master_Sketch.SLDPRT), alongside the individual parts.
+- **[Simulation](07_Cup_Holder_Simulation/)** contains the Python scripts, dependencies, and STEP model used for the CAD checks. The [results folder](07_Cup_Holder_Simulation/results/) includes the [transfer animation](07_Cup_Holder_Simulation/results/07_Cup_Holder_Transfer.mp4), [verification report](07_Cup_Holder_Simulation/results/07_Verification.json), plots, and CSV data.
 
 ## Model and results
 
@@ -28,12 +26,18 @@ The animation shows the prescribed motion. In the separate forward-dynamics test
 
 ## Reproduce the simulation
 
-Use the separate `07_Cup_Holder_Simulation.zip` package. Open a terminal in the extracted folder containing `requirements.txt`, the Python scripts, and the Group B2 STEP file. Run the following with **Python 3.12** in your project environment.
+From the repository root, run the following with **Python 3.12** in your project environment.
 
 ```bash
+cd 07_Cup_Holder_Simulation
 python -m pip install -r requirements.txt
 python -m pip install cadquery==2.7.0
 python 03_Cup_Holder_CAD_Endpoint_Check.py
+python 07_Simulation_Cup_Holder.py --check-cad --output-dir results_local
+```
+
+The endpoint script checks A and B. The Chapter 07 script writes `results_local/07_Verification.json`, the simulation data, and the plots. For Windows setup with Anaconda and VS Code, see the [simulation README](07_Cup_Holder_Simulation/README.md#windows-setup-with-anaconda).
+
 python 07_Simulation_Cup_Holder.py --check-cad
 ```
 
