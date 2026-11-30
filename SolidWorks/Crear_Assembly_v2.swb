@@ -1,0 +1,244 @@
+Option Explicit
+
+Private Const Tol As Double = 0.000001
+
+Private Function OriginalAssembly(ByVal app As SldWorks.SldWorks) As SldWorks.ModelDoc2
+    Dim doc As SldWorks.ModelDoc2, path As String
+    Set doc = app.GetFirstDocument
+    Do While Not doc Is Nothing
+        If doc.GetType = 2 Then
+            path = doc.GetPathName
+            If LCase$(Mid$(path, InStrRev(path, "\") + 1)) = "cup_holder_arm.sldasm" Then
+                Set OriginalAssembly = doc
+                Exit Function
+            End If
+        End If
+        Set doc = doc.GetNext
+    Loop
+    Err.Raise 521, , "Abri el archivo original Cup_Holder_Arm.SLDASM y volve a ejecutar esta macro."
+End Function
+
+Private Sub SetGroundState(ByVal model As SldWorks.ModelDoc2, ByVal comp As SldWorks.Component2, ByVal ground As Boolean)
+    Dim assy As SldWorks.AssemblyDoc, mgr As SldWorks.SelectionMgr
+    Dim selectedComponent As SldWorks.Component2
+    If comp.IsFixed Then
+        If ground Then Exit Sub
+    Else
+        If ground = False Then Exit Sub
+    End If
+    Set assy = model
+    model.ClearSelection2 True
+    model.Extension.SelectByID2 comp.GetSelectByIDString, "COMPONENT", 0, 0, 0, False, 0, Nothing, 0
+    Set mgr = model.SelectionManager
+    If mgr.GetSelectedObjectCount2(-1) = 1 Then
+        If mgr.GetSelectedObjectType3(1, -1) = 20 Then Set selectedComponent = mgr.GetSelectedObject6(1, -1)
+    End If
+    If selectedComponent Is Nothing Then Err.Raise 514, , "No se pudo identificar " & comp.Name2 & " en la seleccion."
+    If selectedComponent.GetID <> comp.GetID Then Err.Raise 514, , "La seleccion no corresponde a " & comp.Name2
+    If ground Then
+        assy.FixComponent
+    Else
+        assy.UnfixComponent
+    End If
+    model.ClearSelection2 True
+    If (comp.IsFixed = False) <> (ground = False) Then Err.Raise 515, , "No se pudo cambiar el estado fijo de " & comp.Name2
+End Sub
+
+Private Function InsertAt(ByVal model As SldWorks.ModelDoc2, ByVal source As SldWorks.Component2, ByVal x As Double, ByVal y As Double, ByVal ground As Boolean) As SldWorks.Component2
+    Dim assy As SldWorks.AssemblyDoc, comp As SldWorks.Component2
+    Dim names(0) As String, coords(0) As String, matrix(15) As Double
+    Dim fileNames As Variant, coordNames As Variant, transforms As Variant, added As Variant
+    Dim config As String
+    Set assy = model
+    names(0) = source.GetPathName
+    coords(0) = ""
+    matrix(0) = 1: matrix(4) = 1: matrix(8) = 1: matrix(12) = 1
+    matrix(9) = x: matrix(10) = y
+    fileNames = names
+    coordNames = coords
+    transforms = matrix
+    added = assy.AddComponents3((fileNames), (transforms), (coordNames))
+    If Not IsArray(added) Then Err.Raise 513, , "No se pudo insertar " & source.Name2
+    Set comp = added(LBound(added))
+    If comp Is Nothing Then Err.Raise 513, , "No se obtuvo el componente " & source.Name2
+    config = source.ReferencedConfiguration
+    If StrComp(comp.ReferencedConfiguration, config, vbTextCompare) <> 0 Then
+        comp.ReferencedConfiguration = config
+        model.EditRebuild3
+    End If
+    SetGroundState model, comp, ground
+    CheckPose comp, x, y
+    Set InsertAt = comp
+End Function
+
+Private Function FaceAt(ByVal comp As SldWorks.Component2, ByVal x As Double, ByVal y As Double, ByVal z As Double, ByVal cylinder As Boolean) As Object
+    Dim part As SldWorks.PartDoc, body As SldWorks.Body2, face As SldWorks.Face2, surf As SldWorks.Surface
+    Dim bodies As Variant, faces As Variant, point As Variant, p As Variant
+    Dim mapped As Object
+    Dim i As Long, j As Long, accept As Boolean
+    Set part = comp.GetModelDoc2
+    bodies = part.GetBodies2(0, False)
+    For i = LBound(bodies) To UBound(bodies)
+        Set body = bodies(i)
+        faces = body.GetFaces
+        For j = LBound(faces) To UBound(faces)
+            Set face = faces(j)
+            Set surf = face.GetSurface
+            accept = False
+            If cylinder Then
+                If surf.IsCylinder Then
+                    p = surf.CylinderParams
+                    accept = Abs(p(6) - 0.005) < Tol And Abs(p(3)) > 0.99999
+                End If
+            ElseIf surf.IsPlane Then
+                p = surf.PlaneParams
+                accept = Abs(p(0)) > 0.99999
+            End If
+            If accept Then
+                point = face.GetClosestPointOn(x, y, z)
+                If IsArray(point) Then
+                    If Abs(point(0) - x) < Tol And Abs(point(1) - y) < Tol And Abs(point(2) - z) < Tol Then
+                        Set mapped = comp.GetCorrespondingEntity(face)
+                        If Not mapped Is Nothing Then
+                            Set FaceAt = mapped
+                            Exit Function
+                        End If
+                    End If
+                End If
+            End If
+        Next j
+    Next i
+    Err.Raise 516, , "No se encontro la cara en " & comp.Name2 & " (mm): " & x * 1000 & ", " & y * 1000 & ", " & z * 1000
+End Function
+
+Private Function FacePair(ByVal entityA As Object, ByVal entityB As Object) As Variant
+    Dim entities(1) As Object
+    Set entities(0) = entityA
+    Set entities(1) = entityB
+    FacePair = entities
+End Function
+
+Private Function JointMate(ByVal assy As SldWorks.AssemblyDoc, ByVal pair As Variant, ByVal concentric As Boolean) As SldWorks.Feature
+    Dim bore As SldWorks.ConcentricMateFeatureData, contact As SldWorks.CoincidentMateFeatureData
+    If concentric Then
+        Set bore = assy.CreateMateData(1)
+        bore.EntitiesToMate = (pair)
+        bore.MateAlignment = 2
+        bore.LockRotation = False
+        Set JointMate = assy.CreateMate(bore)
+    Else
+        Set contact = assy.CreateMateData(0)
+        contact.EntitiesToMate = (pair)
+        contact.MateAlignment = 2
+        Set JointMate = assy.CreateMate(contact)
+    End If
+End Function
+
+Private Sub CheckMate(ByVal f As SldWorks.Feature, ByVal featureName As String)
+    Dim code As Long, warning As Boolean
+    If f Is Nothing Then Err.Raise 517, , "No se pudo crear " & featureName
+    f.Name = featureName
+    code = f.GetErrorCode2(warning)
+    If code <> 0 Then Err.Raise 518, , featureName & " comunica el codigo " & code
+End Sub
+
+Private Sub CheckPose(ByVal c As SldWorks.Component2, ByVal x As Double, ByVal y As Double)
+    Dim t As SldWorks.MathTransform, d As Variant, i As Long, expected As Double
+    Set t = c.Transform2
+    d = t.ArrayData
+    For i = 0 To 8
+        expected = 0
+        If i = 0 Or i = 4 Or i = 8 Then expected = 1
+        If Abs(d(i) - expected) > 0.00002 Then Err.Raise 519, , "Orientacion inesperada: " & c.Name2
+    Next i
+    If Abs(d(9) - x) > Tol Or Abs(d(10) - y) > Tol Or Abs(d(11)) > Tol Then Err.Raise 520, , "Posicion inesperada: " & c.Name2
+End Sub
+
+Sub main()
+    On Error GoTo Failed
+    Dim app As SldWorks.SldWorks, source As SldWorks.ModelDoc2, model As SldWorks.ModelDoc2
+    Dim activeAssembly As SldWorks.AssemblyDoc, assy As SldWorks.AssemblyDoc
+    Dim c As SldWorks.Component2, u As SldWorks.Component2, a As SldWorks.Component2, w As SldWorks.Component2
+    Dim su As SldWorks.Component2, sa As SldWorks.Component2, sw As SldWorks.Component2, part As SldWorks.ModelDoc2
+    Dim comps As Variant, key As String, folder As String, dest As String, tpl As String, stage As String
+    Dim i As Long, errors As Long, warnings As Long, ok As Boolean, n As Long
+    Dim mates(3) As SldWorks.Feature, widthData As SldWorks.WidthMateFeatureData
+    Dim pair As Variant, tabs As Variant, errmsg As String
+    stage = "Leer el ensamblaje original"
+    Set app = Application.SldWorks
+    Set source = OriginalAssembly(app)
+    Set source = app.ActivateDoc3("Cup_Holder_Arm.SLDASM", False, 0, errors)
+    If source Is Nothing Then Err.Raise 522, , "No se pudo activar Cup_Holder_Arm.SLDASM."
+    Set activeAssembly = source
+    activeAssembly.ResolveAllLightWeightComponents False
+    comps = activeAssembly.GetComponents(True)
+    For i = LBound(comps) To UBound(comps)
+        Set c = comps(i)
+        key = LCase$(c.Name2)
+        If key Like "upper_arm*" Then Set su = c
+        If key Like "fore_arm_horquilla*" Then Set sa = c
+        If key Like "wrist*" Then Set sw = c
+    Next i
+    If su Is Nothing Or sa Is Nothing Or sw Is Nothing Then Err.Raise 523, , "Falta Upper_Arm, Fore_Arm_Horquilla o Wrist en el ensamblaje activo."
+    For i = LBound(comps) To UBound(comps)
+        Set c = comps(i)
+        Set part = c.GetModelDoc2
+        If part Is Nothing Then Err.Raise 524, , "Hay que resolver el componente " & c.Name2
+    Next i
+    folder = Left$(source.GetPathName, InStrRev(source.GetPathName, "\"))
+    dest = folder & "Cup_Holder_Arm_Corregido.SLDASM"
+    Do While Len(Dir$(dest)) > 0
+        n = n + 1
+        dest = folder & "Cup_Holder_Arm_Corregido_" & n & ".SLDASM"
+    Loop
+    stage = "Crear el nuevo ensamblaje"
+    tpl = app.GetDocumentTemplate(2, "", 0, 0, 0)
+    Set model = app.NewDocument(tpl, 0, 0, 0)
+    If model Is Nothing Then Err.Raise 525, , "Selecciona una plantilla de ensamblaje en SOLIDWORKS."
+    Set assy = model
+    stage = "Insertar Upper_Arm"
+    Set u = InsertAt(model, su, 0, 0, True)
+    stage = "Insertar Fore_Arm_Horquilla"
+    Set a = InsertAt(model, sa, 0.012, 0.25, False)
+    stage = "Insertar Wrist"
+    Set w = InsertAt(model, sw, 0.012, 0.45, False)
+    stage = "Alinear los agujeros del codo"
+    pair = FacePair(FaceAt(u, 0.001, 0.253, 0.004, True), FaceAt(a, 0.001, 0.003, 0.004, True))
+    Set mates(0) = JointMate(assy, pair, True)
+    CheckMate mates(0), "Codo_Eje"
+    stage = "Apoyar las placas del codo"
+    pair = FacePair(FaceAt(u, 0.006, 0.235, 0, False), FaceAt(a, -0.006, 0.015, 0, False))
+    Set mates(1) = JointMate(assy, pair, False)
+    CheckMate mates(1), "Codo_Caras"
+    stage = "Alinear los agujeros de la muneca"
+    pair = FacePair(FaceAt(a, 0.009, 0.203, 0.004, True), FaceAt(w, 0.001, 0.003, 0.004, True))
+    Set mates(2) = JointMate(assy, pair, True)
+    CheckMate mates(2), "Muneca_Eje"
+    stage = "Centrar la muneca"
+    pair = FacePair(FaceAt(a, -0.0065, 0.193, 0.008, False), FaceAt(a, 0.0065, 0.193, 0.008, False))
+    tabs = FacePair(FaceAt(w, -0.006, -0.008, 0, False), FaceAt(w, 0.006, -0.008, 0, False))
+    Set widthData = assy.CreateMateData(11)
+    widthData.ConstraintType = 0
+    widthData.WidthSelection = (pair)
+    widthData.TabSelection = (tabs)
+    Set mates(3) = assy.CreateMate(widthData)
+    CheckMate mates(3), "Muneca_Centrada"
+    stage = "Verificar el ensamblaje reconstruido"
+    model.ForceRebuild3 False
+    For i = 0 To 3
+        If mates(i).GetErrorCode2(ok) <> 0 Then Err.Raise 526, , "Revisar " & mates(i).Name
+    Next i
+    CheckPose u, 0, 0
+    CheckPose a, 0.012, 0.25
+    CheckPose w, 0.012, 0.45
+    model.ShowNamedView2 "*Isometric", 7
+    model.ViewZoomtofit2
+    stage = "Guardar el nuevo ensamblaje"
+    ok = model.Extension.SaveAs(dest, 0, 1, Nothing, errors, warnings)
+    If ok = False Or errors <> 0 Then Err.Raise 527, , "Error de guardado " & errors
+    MsgBox "Ensamblaje creado:" & vbCrLf & dest, vbInformation
+    Exit Sub
+Failed:
+    errmsg = Err.Description & " (" & Err.Number & ")"
+    MsgBox stage & vbCrLf & errmsg, vbExclamation, "Cup Holder Arm v2"
+End Sub
