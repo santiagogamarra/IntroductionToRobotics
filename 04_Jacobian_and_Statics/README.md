@@ -16,4 +16,4 @@ python 07_Cup_Holder_Simulation/04_Jacobian_Cup_Holder.py --output-dir chapter04
 
 [Jacobian and statics script](../07_Cup_Holder_Simulation/04_Jacobian_Cup_Holder.py) · [Integrated verification results](../07_Cup_Holder_Simulation/results/07_Verification.json)
 
-[Project overview](../README.md) · [Project report](../07_Cup_Holder_Simulation/results/Cup_Holder_Arm_Project_Chapters_01_to_07.pdf) · [Previous chapter](../03_Inverse_Kinematics/README.md) · [Next chapter](../05_Dynamics/README.md)
+[Project overview](../README.md) · [Project report](../07_Cup_Holder_Simulation/results/Cup_Holder_Arm_Project.pdf) · [Previous chapter](../03_Inverse_Kinematics/README.md) · [Next chapter](../05_Dynamics/README.md)
