@@ -23,4 +23,4 @@ python 07_Cup_Holder_Simulation/06_Trajectories_Cup_Holder.py --output-dir chapt
 
 [Trajectory script](../07_Cup_Holder_Simulation/06_Trajectories_Cup_Holder.py) · [Cartesian path](../07_Cup_Holder_Simulation/results/cartesian_path.png) · [Timing comparison](../07_Cup_Holder_Simulation/results/timing_comparison.png) · [Reference samples](../07_Cup_Holder_Simulation/results/07_Reference.csv)
 
-[Project overview](../README.md) · [Project report](../07_Cup_Holder_Simulation/results/Cup_Holder_Arm_Project_Chapters_01_to_07.pdf) · [Previous chapter](../05_Dynamics/README.md) · [Next chapter](../07_Cup_Holder_Simulation/README.md)
+[Project overview](../README.md) · [Project report](../07_Cup_Holder_Simulation/results/Cup_Holder_Arm_Project.pdf) · [Previous chapter](../05_Dynamics/README.md) · [Next chapter](../07_Cup_Holder_Simulation/README.md)
