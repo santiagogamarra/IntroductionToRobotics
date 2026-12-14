@@ -21,4 +21,4 @@ python 07_Cup_Holder_Simulation/05_Dynamics_Cup_Holder.py
 
 [Dynamics script](../07_Cup_Holder_Simulation/05_Dynamics_Cup_Holder.py) · [Transfer torque plots](../07_Cup_Holder_Simulation/results/actuator_torques.png)
 
-[Project overview](../README.md) · [Project report](../07_Cup_Holder_Simulation/results/Cup_Holder_Arm_Project_Chapters_01_to_07.pdf) · [Previous chapter](../04_Jacobian_and_Statics/README.md) · [Next chapter](../06_Trajectory_Generation/README.md)
+[Project overview](../README.md) · [Project report](../07_Cup_Holder_Simulation/results/Cup_Holder_Arm_Project.pdf) · [Previous chapter](../04_Jacobian_and_Statics/README.md) · [Next chapter](../06_Trajectory_Generation/README.md)
