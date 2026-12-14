@@ -21,4 +21,4 @@ python 07_Cup_Holder_Simulation/03_Inverse_Kinematics_Cup_Holder.py --target 0.3
 
 [IK script](../07_Cup_Holder_Simulation/03_Inverse_Kinematics_Cup_Holder.py) · [CAD endpoint check](../07_Cup_Holder_Simulation/03_Cup_Holder_CAD_Endpoint_Check.py)
 
-[Project overview](../README.md) · [Project report](../07_Cup_Holder_Simulation/results/Cup_Holder_Arm_Project_Chapters_01_to_07.pdf) · [Previous chapter](../02_Modified_DH_and_Forward_Kinematics/README.md) · [Next chapter](../04_Jacobian_and_Statics/README.md)
+[Project overview](../README.md) · [Project report](../07_Cup_Holder_Simulation/results/Cup_Holder_Arm_Project.pdf) · [Previous chapter](../02_Modified_DH_and_Forward_Kinematics/README.md) · [Next chapter](../04_Jacobian_and_Statics/README.md)
